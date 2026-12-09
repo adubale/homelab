@@ -10,7 +10,7 @@
 #     "AllowFunnel": ... false  -> only your own Tailscale devices can open it
 #     "AllowFunnel": ... true   -> anyone on the internet can open it
 #
-# To expose another site: copy the ts-clipboard block, change hostname,
+# To expose another site: copy the ts-clipboard block, change TS_HOSTNAME,
 # container_name, the state volume and the serve file, and write a
 # serve/<site>.json that proxies to the site's container name and port.
 
@@ -34,7 +34,13 @@ services:
   ts-clipboard:
     <<: *tailscale
     container_name: ts-clipboard
-    hostname: clipboard # -> https://clipboard.<your-tailnet>.ts.net
+    environment:
+      <<: *tailscale-env
+      # Tailscale machine name -> https://clipboard.<your-tailnet>.ts.net
+      # Set it here, not with `hostname:`: a container's own hostname points
+      # at itself, so `hostname: clipboard` would make the proxy below loop
+      # back into the sidecar instead of reaching the clipboard container.
+      TS_HOSTNAME: clipboard
     volumes:
       - ts-clipboard-state:/var/lib/tailscale
       - ./serve/clipboard.json:/config/serve.json:ro

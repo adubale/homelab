@@ -7,7 +7,7 @@ Everything runs with Docker Compose from the **repo root**. The root
 | module | what it is | URL |
 | --- | --- | --- |
 | `pihole/` | network-wide ad blocking (DNS) | http://<VM-IP>:8080/admin |
-| `dashboard/` | Flask page showing VM stats and containers | http://<VM-IP>:5000 |
+| `dashboard/` | Flask page showing VM stats and containers | http://<VM-IP>:5002 |
 | `clipboard/` | share text / files on the home network for 24h | http://<VM-IP>:5001 |
 | `tailscale/` | gateway: puts sites on your tailnet or the internet | https://clipboard.<tailnet>.ts.net |
 
@@ -120,8 +120,8 @@ can reach it:
    few seconds while the HTTPS certificate is issued.
 
 ### Adding another site
-Copy the `ts-clipboard` block in `tailscale/compose.yaml` (rename the
-hostname, container and volume), and copy `serve/clipboard.json` with
+Copy the `ts-clipboard` block in `tailscale/compose.yaml` (rename `TS_HOSTNAME`,
+the container and the volume), and copy `serve/clipboard.json` with
 `Proxy` pointing at the new site's container name and port. Funnel only
 works on port 443, 8443 or 10000.
 
