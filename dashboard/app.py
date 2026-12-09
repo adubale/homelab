@@ -1,11 +1,25 @@
-from flask import Flask, render_template, redirect
+from functools import lru_cache
+
+from flask import Flask, abort, render_template, redirect
 import docker
 import psutil
 import time
 
 app = Flask(__name__)
 
-docker_client = docker.from_env()
+
+@lru_cache(maxsize=1)
+def get_docker_client():
+    # Connect on first use instead of at import time, so the app (and its
+    # tests) can be imported on a machine without Docker running.
+    return docker.from_env()
+
+
+def get_container_or_404(container_name):
+    try:
+        return get_docker_client().containers.get(container_name)
+    except docker.errors.NotFound:
+        abort(404, f"No container named {container_name!r}")
 
 
 def format_uptime(seconds):
@@ -29,33 +43,30 @@ def get_container_image(container):
         return "Unknown image"
 
 
-@app.post("/containers/<container_name>/start")
+@app.post("/container/<container_name>/start")
 def start_container(container_name):
-    container = docker_client.containers.get(container_name)
-    container.start()
+    get_container_or_404(container_name).start()
 
     return redirect("/")
 
 
 @app.post("/container/<container_name>/stop")
 def stop_container(container_name):
-    container = docker_client.containers.get(container_name)
-    container.stop()
+    get_container_or_404(container_name).stop()
 
     return redirect("/")
 
 
 @app.post("/container/<container_name>/restart")
 def restart_container(container_name):
-    container = docker_client.containers.get(container_name)
-    container.restart()
+    get_container_or_404(container_name).restart()
 
     return redirect("/")
 
 
 @app.route("/")
 def home():
-    containers = docker_client.containers.list(all=True)
+    containers = get_docker_client().containers.list(all=True)
 
     container_data = []
 
