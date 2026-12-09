@@ -7,3 +7,7 @@ include:
   - path: dashboard/compose.yaml
 
   - path: clipboard/compose.yaml
+
+  # Puts sites on your tailnet / the internet. Needs tailscale/.env.
+  - path: tailscale/compose.yaml
+    env_file: tailscale/.env
