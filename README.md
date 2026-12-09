@@ -8,6 +8,7 @@ Everything runs with Docker Compose from the **repo root**. The root
 | --- | --- | --- |
 | `pihole/` | network-wide ad blocking (DNS) | http://<VM-IP>:8080/admin |
 | `dashboard/` | Flask page showing VM stats and containers | http://<VM-IP>:5000 |
+| `clipboard/` | share text / files on the home network for 24h | http://<VM-IP>:5001 |
 
 ## Quick start
 From the repo root:
@@ -59,10 +60,24 @@ Shows CPU, memory, disk and uptime, and lets you start / stop / restart
 containers. It mounts the Docker socket, which is root-level access to the
 VM, and has no login: keep it on your home network only.
 
+## Clipboard
+Drop a bit of text or a file at http://<VM-IP>:5001 and anyone on the home
+network can open the page and copy or download it. Every item deletes itself
+after 24 hours (`CLIPBOARD_TTL_HOURS`), and uploads are capped at 100 MB
+(`CLIPBOARD_MAX_UPLOAD_MB`); both are set in `clipboard/compose.yaml`.
+Items are stored in the `clipboard-data` Docker volume, so they survive restarts.
+
+There is no login: don't expose port 5001 to the internet. It also works from
+a terminal:
+```
+curl --form-string text='hello' http://<VM-IP>:5001/text
+curl -F file=@photo.jpg http://<VM-IP>:5001/file
+```
+
 ## Development
 Each Python module has its own tests:
 ```
-cd dashboard
+cd dashboard   # or clipboard
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
 pytest

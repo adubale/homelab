@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clipboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main class="page">
+
+    <header class="header">
+        <h1>Clipboard</h1>
+        <p>Anything dropped here is visible to everyone on the home network and deletes itself after 24 hours.</p>
+    </header>
+
+    {% if error %}
+    <div class="error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <section class="drop">
+        <form class="card" method="POST" action="{{ url_for('add_text') }}">
+            <label for="text">Text</label>
+            <textarea id="text" name="text" rows="4" placeholder="Paste a link, a code, a note..."></textarea>
+            <button type="submit">Save text</button>
+        </form>
+
+        <form class="card" method="POST" action="{{ url_for('add_file') }}" enctype="multipart/form-data">
+            <label for="file">File</label>
+            <input id="file" name="file" type="file">
+            <button type="submit">Upload file</button>
+        </form>
+    </section>
+
+    <section>
+        <h2>On the clipboard</h2>
+        <div class="items">
+            {% for item in items %}
+            <article class="item">
+                <div class="item-body">
+                    {% if item.kind == "text" %}
+                    <pre class="item-text" id="text-{{ item.id }}">{{ item.text }}</pre>
+                    {% else %}
+                    <span class="item-file">{{ item.filename }}</span>
+                    <span class="item-meta">{{ item.size | filesize }}</span>
+                    {% endif %}
+                    <span class="item-meta">expires in {{ item.expires_at | time_left }}</span>
+                </div>
+
+                <div class="item-actions">
+                    {% if item.kind == "text" %}
+                    <button type="button" class="copy" data-target="text-{{ item.id }}">Copy</button>
+                    {% else %}
+                    <a class="button" href="{{ url_for('download', item_id=item.id) }}">Download</a>
+                    {% endif %}
+                    <form method="POST" action="{{ url_for('delete', item_id=item.id) }}">
+                        <button type="submit">Delete</button>
+                    </form>
+                </div>
+            </article>
+            {% else %}
+            <div class="empty">Nothing here yet.</div>
+            {% endfor %}
+        </div>
+    </section>
+
+</main>
+
+<script>
+// navigator.clipboard only works on HTTPS or localhost, and this page is
+// usually opened as http://<VM-IP>, so fall back to the older select-and-copy.
+function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text);
+    }
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    return ok ? Promise.resolve() : Promise.reject();
+}
+
+document.querySelectorAll("button.copy").forEach((button) => {
+    button.addEventListener("click", () => {
+        const text = document.getElementById(button.dataset.target).textContent;
+        copyText(text).then(
+            () => { button.textContent = "Copied!"; },
+            () => { button.textContent = "Select and copy by hand"; }
+        );
+        setTimeout(() => { button.textContent = "Copy"; }, 2000);
+    });
+});
+</script>
+</body>
+</html>

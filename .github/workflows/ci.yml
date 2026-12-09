@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         # Add a module here when it gets its own tests.
-        module: [dashboard]
+        module: [dashboard, clipboard]
     defaults:
       run:
         working-directory: ${{ matrix.module }}
