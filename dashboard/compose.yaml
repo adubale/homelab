@@ -1,0 +1,15 @@
+services:
+
+  dashboard:
+    container_name: dashboard
+    build:
+      context: .
+    restart: unless-stopped
+
+    ports:
+      - "5000:5000"
+
+    # Lets the dashboard list/start/stop containers. This is effectively root
+    # on the host, so keep port 5000 off the public internet.
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
