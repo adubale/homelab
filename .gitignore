@@ -9,3 +9,9 @@ pihole/etc-pihole/
 .DS_Store
 .Thumbs.db
 *.swp
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/

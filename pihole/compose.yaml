@@ -1,0 +1,25 @@
+services:
+
+  pihole:
+    container_name: pihole
+    image: pihole/pihole:latest
+    restart: unless-stopped
+
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+      - "8080:80/tcp"
+
+    # Values come from pihole/.env (see the root compose.yaml `include`).
+    # `:?` makes `docker compose config` / `up` stop with a clear error
+    # instead of silently starting Pi-hole with a blank password.
+    environment:
+      TZ: ${TZ:?Set TZ in pihole/.env (see pihole/env.example)}
+      FTLCONF_webserver_api_password: ${PIHOLE_PASSWORD:?Set PIHOLE_PASSWORD in pihole/.env (see pihole/env.example)}
+      FTLCONF_dns_listeningMode: all
+
+    volumes:
+      - ./etc-pihole:/etc/pihole
+
+    cap_add:
+      - NET_ADMIN
