@@ -1,0 +1,2 @@
+- Run `docker compose` commands from the module root, after writing `pihole/.env`.
+- Run `docker compose config` to check the configuration before starting Pihole.
