@@ -246,3 +246,117 @@ def test_meta_file_is_valid_json(client, tmp_path):
     meta = json.loads((tmp_path / item_id / "meta.json").read_text())
     assert meta["kind"] == "text"
     assert meta["expires_at"] - meta["created_at"] == 24 * HOUR
+
+
+# ---- photos ------------------------------------------------------------------
+# Only the first bytes matter for detection, so tiny fake "images" are enough.
+
+JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 100
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 100
+GIF = b"GIF89a" + b"\x00" * 100
+WEBP = b"RIFF\x00\x00\x00\x00WEBPVP8 " + b"\x00" * 100
+HEIC = b"\x00\x00\x00\x18ftypheic" + b"\x00" * 100
+SVG = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
+
+
+def upload_many(client, files):
+    return client.post(
+        "/file",
+        data={"file": [(io.BytesIO(content), name) for name, content in files]},
+        content_type="multipart/form-data",
+    )
+
+
+def test_photo_picker_opens_the_camera_roll(client):
+    page = client.get("/").get_data(as_text=True)
+
+    photo_input = re.search(r'<input id="photos"[^>]*>', page).group(0)
+    assert 'accept="image/*"' in photo_input
+    assert "multiple" in photo_input
+    assert "capture" not in photo_input  # would force the camera instead
+
+
+def test_several_photos_in_one_upload_become_separate_items(client, tmp_path):
+    response = upload_many(client, [("IMG_0001.jpg", JPEG), ("IMG_0002.png", PNG)])
+
+    assert response.status_code == 302
+    page = client.get("/").get_data(as_text=True)
+    assert "IMG_0001.jpg" in page
+    assert "IMG_0002.png" in page
+    assert len([p for p in tmp_path.iterdir() if p.is_dir()]) == 2
+
+
+@pytest.mark.parametrize(
+    "name, content, mime",
+    [("a.jpg", JPEG, "image/jpeg"), ("b.png", PNG, "image/png"),
+     ("c.gif", GIF, "image/gif"), ("d.webp", WEBP, "image/webp")],
+)
+def test_photos_get_an_inline_preview(client, name, content, mime):
+    upload(client, content, name)
+    (item_id,) = set(item_ids(client))
+    page = client.get("/").get_data(as_text=True)
+
+    assert f'src="/items/{item_id}/view"' in page
+
+    response = client.get(f"/items/{item_id}/view")
+    assert response.status_code == 200
+    assert response.mimetype == mime
+    assert response.data == content
+    assert "attachment" not in response.headers.get("Content-Disposition", "")
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert "sandbox" in response.headers["Content-Security-Policy"]
+
+
+def test_photos_can_still_be_downloaded(client):
+    upload(client, JPEG, "IMG_0001.jpg")
+    (item_id,) = set(item_ids(client))
+
+    response = client.get(f"/items/{item_id}/download")
+
+    assert response.data == JPEG
+    assert "attachment" in response.headers["Content-Disposition"]
+
+
+@pytest.mark.parametrize(
+    "name, content",
+    [
+        ("photo.jpg", b"<html><script>alert(1)</script></html>"),  # renamed HTML
+        ("logo.png", SVG),  # SVG can carry scripts
+        ("drawing.svg", SVG),
+        ("IMG_0003.heic", HEIC),  # most browsers can't display HEIC
+        ("notes.txt", b"just text"),
+    ],
+)
+def test_non_previewable_files_get_no_preview(client, name, content):
+    upload(client, content, name)
+    (item_id,) = set(item_ids(client))
+    page = client.get("/").get_data(as_text=True)
+
+    assert "/view" not in page
+    assert client.get(f"/items/{item_id}/view").status_code == 404
+    # ...but they are still on the clipboard as a normal download.
+    assert name in page
+    assert client.get(f"/items/{item_id}/download").data == content
+
+
+def test_text_items_have_no_view(client):
+    client.post("/text", data={"text": "hi"})
+    (item_id,) = set(item_ids(client))
+
+    assert client.get(f"/items/{item_id}/view").status_code == 404
+
+
+def test_expired_photo_preview_is_gone(client, clock):
+    upload(client, JPEG, "IMG_0001.jpg")
+    (item_id,) = set(item_ids(client))
+
+    clock.advance(24 * HOUR)
+
+    assert client.get(f"/items/{item_id}/view").status_code == 404
+
+
+def test_empty_entries_in_a_multi_upload_are_ignored(client):
+    response = upload_many(client, [("", b""), ("IMG_0001.jpg", JPEG)])
+
+    assert response.status_code == 302
+    assert len(set(item_ids(client))) == 1

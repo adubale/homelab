@@ -67,6 +67,13 @@ after 24 hours (`CLIPBOARD_TTL_HOURS`), and uploads are capped at 100 MB
 (`CLIPBOARD_MAX_UPLOAD_MB`); both are set in `clipboard/compose.yaml`.
 Items are stored in the `clipboard-data` Docker volume, so they survive restarts.
 
+**Photos from a phone:** tap **Photos** and pick from your photo library or
+camera roll (several at once is fine). JPEG, PNG, GIF and WebP photos show a
+preview; on an iPhone, long-press a preview and choose *Save to Photos* to
+put it in your camera roll. iPhones normally convert HEIC photos to JPEG when
+uploading; any that arrive as HEIC are kept as a normal download without a preview.
+The 100 MB limit is per upload, so pick fewer photos at once if you hit it.
+
 There is no login: don't expose port 5001 to the internet. It also works from
 a terminal:
 ```

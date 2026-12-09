@@ -47,7 +47,7 @@ h2 {
 
 .drop {
     display: grid;
-    grid-template-columns: 2fr 1fr;
+    grid-template-columns: 2fr 1fr 1fr;
     gap: 16px;
     margin-bottom: 36px;
 }
@@ -132,6 +132,19 @@ button:hover,
     word-break: break-word;
     font-family: Menlo, Consolas, monospace;
     font-size: 14px;
+}
+
+.thumb {
+    display: block;
+    max-width: 100%;
+    max-height: 240px;
+    border-radius: 8px;
+    border: 1px solid #292e38;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
 }
 
 .item-file {

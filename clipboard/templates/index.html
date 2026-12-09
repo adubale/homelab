@@ -25,10 +25,18 @@
             <button type="submit">Save text</button>
         </form>
 
-        <form class="card" method="POST" action="{{ url_for('add_file') }}" enctype="multipart/form-data">
-            <label for="file">File</label>
-            <input id="file" name="file" type="file">
-            <button type="submit">Upload file</button>
+        <!-- accept="image/*" makes phones offer the photo library / camera
+             roll. No `capture` attribute: that would force the camera. -->
+        <form class="card upload-form" method="POST" action="{{ url_for('add_file') }}" enctype="multipart/form-data">
+            <label for="photos">Photos</label>
+            <input id="photos" name="file" type="file" accept="image/*" multiple>
+            <button type="submit">Upload photos</button>
+        </form>
+
+        <form class="card upload-form" method="POST" action="{{ url_for('add_file') }}" enctype="multipart/form-data">
+            <label for="file">Files</label>
+            <input id="file" name="file" type="file" multiple>
+            <button type="submit">Upload files</button>
         </form>
     </section>
 
@@ -41,6 +49,12 @@
                     {% if item.kind == "text" %}
                     <pre class="item-text" id="text-{{ item.id }}">{{ item.text }}</pre>
                     {% else %}
+                    {% if item.image_type %}
+                    <a href="{{ url_for('view_image', item_id=item.id) }}" target="_blank" rel="noopener">
+                        <img class="thumb" src="{{ url_for('view_image', item_id=item.id) }}"
+                             alt="{{ item.filename }}" loading="lazy">
+                    </a>
+                    {% endif %}
                     <span class="item-file">{{ item.filename }}</span>
                     <span class="item-meta">{{ item.size | filesize }}</span>
                     {% endif %}
@@ -83,6 +97,16 @@ function copyText(text) {
     area.remove();
     return ok ? Promise.resolve() : Promise.reject();
 }
+
+// Full-size phone photos can take a few seconds over Wi-Fi: show that
+// something is happening and stop a second tap from uploading twice.
+document.querySelectorAll("form.upload-form").forEach((form) => {
+    form.addEventListener("submit", () => {
+        const button = form.querySelector("button[type=submit]");
+        button.disabled = true;
+        button.textContent = "Uploading…";
+    });
+});
 
 document.querySelectorAll("button.copy").forEach((button) => {
     button.addEventListener("click", () => {
