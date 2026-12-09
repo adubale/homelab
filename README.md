@@ -9,6 +9,7 @@ Everything runs with Docker Compose from the **repo root**. The root
 | `pihole/` | network-wide ad blocking (DNS) | http://<VM-IP>:8080/admin |
 | `dashboard/` | Flask page showing VM stats and containers | http://<VM-IP>:5000 |
 | `clipboard/` | share text / files on the home network for 24h | http://<VM-IP>:5001 |
+| `tailscale/` | gateway: puts sites on your tailnet or the internet | https://clipboard.<tailnet>.ts.net |
 
 ## Quick start
 From the repo root:
@@ -74,12 +75,60 @@ put it in your camera roll. iPhones normally convert HEIC photos to JPEG when
 uploading; any that arrive as HEIC are kept as a normal download without a preview.
 The 100 MB limit is per upload, so pick fewer photos at once if you hit it.
 
-There is no login: don't expose port 5001 to the internet. It also works from
+There is no login: don't expose port 5001 to the internet, and keep
+`AllowFunnel` set to `false` in `tailscale/serve/clipboard.json`. It also works from
 a terminal:
 ```
 curl --form-string text='hello' http://<VM-IP>:5001/text
 curl -F file=@photo.jpg http://<VM-IP>:5001/file
 ```
+
+## Tailscale gateway (reaching sites from anywhere)
+Each site gets a small Tailscale container that joins your tailnet as its own
+machine, with its own HTTPS address. No router ports are opened and your home
+IP stays hidden. Each site has a file in `tailscale/serve/` that decides who
+can reach it:
+
+- `"AllowFunnel": ... false`: **private**. Only devices logged in to your
+  Tailscale account can open it, from anywhere. The clipboard uses this.
+- `"AllowFunnel": ... true`: **public (Funnel)**. Anyone on the internet can
+  open it. Only use this for a site that is safe for strangers, or has its
+  own login.
+
+### One-time setup
+1. Make a free account at https://login.tailscale.com and install Tailscale
+   on your phone / laptop, so they're on the tailnet.
+2. In the admin console, open **DNS** and turn on **MagicDNS** and
+   **HTTPS Certificates**.
+3. Open **Access controls** and add these to the policy file (merge them
+   into the existing sections):
+   ```
+   "tagOwners": { "tag:web": ["autogroup:admin"] },
+   "nodeAttrs": [ { "target": ["tag:web"], "attr": ["funnel"] } ],
+   ```
+   `tagOwners` lets the sidecars use the `tag:web` tag. `nodeAttrs` lets them
+   use Funnel; a site is still only public if its serve file says so.
+4. Open **Settings → Keys**, make an auth key that is **Reusable** with the
+   tag **tag:web**, then:
+   ```
+   cp tailscale/env.example tailscale/.env
+   ```
+   and paste the key into `tailscale/.env`. Never commit that file.
+5. `docker compose up -d`, then check `docker compose logs ts-clipboard`.
+   The clipboard is at `https://clipboard.<your-tailnet>.ts.net` (the full
+   name is in the admin console's Machines list). The first visit can take a
+   few seconds while the HTTPS certificate is issued.
+
+### Adding another site
+Copy the `ts-clipboard` block in `tailscale/compose.yaml` (rename the
+hostname, container and volume), and copy `serve/clipboard.json` with
+`Proxy` pointing at the new site's container name and port. Funnel only
+works on port 443, 8443 or 10000.
+
+### Moving to another machine
+Copy the repo and `tailscale/.env`, run `docker compose up -d` there, and
+stop it here. Remove the old machines in the admin console first, so the new
+ones get the same names.
 
 ## Development
 Each Python module has its own tests:

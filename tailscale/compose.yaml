@@ -1,0 +1,45 @@
+# Gateway: puts sites on your tailnet (private) or the internet (Funnel)
+# without opening any ports on your router.
+#
+# Each exposed site gets its own small Tailscale container ("sidecar"). It
+# joins your tailnet as its own machine, so the site gets its own address:
+#     https://<hostname>.<your-tailnet>.ts.net
+# and forwards requests to the site's container over the Docker network.
+#
+# Whether a site is private or public is decided in its serve/<site>.json:
+#     "AllowFunnel": ... false  -> only your own Tailscale devices can open it
+#     "AllowFunnel": ... true   -> anyone on the internet can open it
+#
+# To expose another site: copy the ts-clipboard block, change hostname,
+# container_name, the state volume and the serve file, and write a
+# serve/<site>.json that proxies to the site's container name and port.
+
+x-tailscale: &tailscale
+  image: tailscale/tailscale:stable
+  restart: unless-stopped
+  environment: &tailscale-env
+    # Only used the first time a sidecar logs in; after that it stays
+    # logged in from its state volume.
+    TS_AUTHKEY: ${TS_AUTHKEY:?Set TS_AUTHKEY in tailscale/.env (see tailscale/env.example)}
+    TS_EXTRA_ARGS: --advertise-tags=tag:web
+    TS_STATE_DIR: /var/lib/tailscale
+    # Userspace networking: no /dev/net/tun or extra privileges needed.
+    TS_USERSPACE: "true"
+    # Keep Docker's DNS, so the sidecar can find the site by container name.
+    TS_ACCEPT_DNS: "false"
+    TS_SERVE_CONFIG: /config/serve.json
+
+services:
+
+  ts-clipboard:
+    <<: *tailscale
+    container_name: ts-clipboard
+    hostname: clipboard # -> https://clipboard.<your-tailnet>.ts.net
+    volumes:
+      - ts-clipboard-state:/var/lib/tailscale
+      - ./serve/clipboard.json:/config/serve.json:ro
+    depends_on:
+      - clipboard
+
+volumes:
+  ts-clipboard-state:

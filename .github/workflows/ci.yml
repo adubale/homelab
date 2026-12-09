@@ -38,8 +38,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Write a dummy pihole/.env (CI only)
-        run: cp pihole/env.example pihole/.env
+      - name: Write dummy .env files (CI only)
+        run: |
+          cp pihole/env.example pihole/.env
+          cp tailscale/env.example tailscale/.env
 
       - name: Validate compose files
         run: docker compose config -q
