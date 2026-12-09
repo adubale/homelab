@@ -1,0 +1,172 @@
+/* Same palette as the dashboard so the two feel like one homelab. */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #0f1117;
+    color: #e6e8eb;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.page {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 24px;
+}
+
+.header {
+    margin-bottom: 28px;
+}
+
+.header h1 {
+    margin: 0;
+    font-size: 32px;
+}
+
+.header p {
+    margin: 8px 0 0;
+    color: #8b919d;
+}
+
+h2 {
+    margin-bottom: 16px;
+    font-size: 18px;
+    font-weight: 500;
+    color: #b8bec8;
+}
+
+.error {
+    margin-bottom: 20px;
+    padding: 12px 16px;
+    background: #352020;
+    color: #e27b7b;
+    border-radius: 8px;
+}
+
+.drop {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+    margin-bottom: 36px;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    background: #181b23;
+    border: 1px solid #292e38;
+    border-radius: 10px;
+}
+
+label {
+    color: #8b919d;
+    font-size: 14px;
+}
+
+textarea,
+input[type="file"] {
+    width: 100%;
+    padding: 10px;
+    background: #0f1117;
+    color: #e6e8eb;
+    border: 1px solid #343a46;
+    border-radius: 6px;
+    font: inherit;
+}
+
+textarea {
+    resize: vertical;
+}
+
+button,
+.button {
+    align-self: flex-start;
+    padding: 7px 12px;
+    background: #222630;
+    color: #e6e8eb;
+    border: 1px solid #343a46;
+    border-radius: 6px;
+    font-size: 14px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+button:hover,
+.button:hover {
+    background: #2c313d;
+}
+
+.items {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px 20px;
+    background: #181b23;
+    border: 1px solid #292e38;
+    border-radius: 10px;
+}
+
+.item-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.item-text {
+    margin: 0;
+    max-height: 200px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: Menlo, Consolas, monospace;
+    font-size: 14px;
+}
+
+.item-file {
+    font-weight: 600;
+    word-break: break-all;
+}
+
+.item-meta {
+    color: #777e8a;
+    font-size: 13px;
+}
+
+.item-actions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.item-actions form {
+    margin: 0;
+}
+
+.empty {
+    padding: 20px;
+    color: #777e8a;
+    background: #181b23;
+    border-radius: 10px;
+}
+
+@media (max-width: 700px) {
+    .drop {
+        grid-template-columns: 1fr;
+    }
+
+    .item {
+        flex-direction: column;
+    }
+}

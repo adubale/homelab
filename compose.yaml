@@ -5,3 +5,5 @@ include:
     env_file: pihole/.env
 
   - path: dashboard/compose.yaml
+
+  - path: clipboard/compose.yaml
