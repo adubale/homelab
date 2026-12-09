@@ -10,7 +10,8 @@ COPY templates/ templates/
 COPY static/ static/
 
 # Run as a normal user; /data is where clips live (a Docker volume).
-RUN useradd --system --no-create-home clipboard \
+# The user needs a home folder: gunicorn 27+ keeps its control socket there.
+RUN useradd --system --create-home clipboard \
     && mkdir /data \
     && chown clipboard /data
 USER clipboard

@@ -1,2 +1,3 @@
 flask
-gunicorn
+# Pinned: new major versions can change startup behavior (27 added a control socket).
+gunicorn==27.0.1
